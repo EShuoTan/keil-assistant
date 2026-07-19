@@ -319,8 +319,8 @@ export abstract class PTarget implements IView {
         });
 
 
-        ResourceManager.getInstance().getProjectFileLocationList().forEach(
-            filePath => addInclude(this.project.toAbsolutePath(filePath))
+        ResourceManager.getInstance().getProjectCustomIncludePaths().forEach(
+            includePath => addInclude(this.project.toAbsolutePath(includePath))
         );
 
         // RTE macros
