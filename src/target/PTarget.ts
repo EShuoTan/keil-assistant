@@ -222,7 +222,13 @@ export abstract class PTarget implements IView {
 
     static normalizeIncludePath(baseDir: string, incPath: string): string {
         // 规范化路径，去除工作区前缀，统一为正斜杠
-        let absPath = normalize(baseDir + File.sep + incPath.trim());
+        const trimmedPath = incPath.trim();
+        // Keil project files may use either Windows or POSIX absolute paths.
+        // Only resolve relative paths against the project directory.
+        const isAbsolute = path.isAbsolute(trimmedPath)
+            || path.win32.isAbsolute(trimmedPath)
+            || path.posix.isAbsolute(trimmedPath);
+        let absPath = normalize(isAbsolute ? trimmedPath : path.join(baseDir, trimmedPath));
         absPath = absPath.replace(/\\/g, '/');
         return absPath;
     }
