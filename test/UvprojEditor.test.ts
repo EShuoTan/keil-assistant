@@ -61,6 +61,20 @@ test('rejects duplicate group names', () => {
     }
 });
 
+test('does not write an empty Files element for a new group', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'keil-assistant-test-'));
+    const projectPath = join(directory, 'demo.uvproj');
+    writeFileSync(projectPath, fixture);
+    try {
+        new UvprojEditor(new File(projectPath)).createGroup('ARM', 'New Group');
+        const result = readFileSync(projectPath, 'utf8');
+        assert.match(result, /<Group>\s*<GroupName>New Group<\/GroupName>\s*<\/Group>/);
+        assert.doesNotMatch(result, /<GroupName>New Group<\/GroupName>\s*<Files>/);
+    } finally {
+        rmSync(directory, { recursive: true, force: true });
+    }
+});
+
 test('preserves the project indentation when rewriting groups', () => {
     const directory = mkdtempSync(join(tmpdir(), 'keil-assistant-test-'));
     const projectPath = join(directory, 'demo.uvproj');

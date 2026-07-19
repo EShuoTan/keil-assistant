@@ -46,7 +46,7 @@ export class UvprojEditor {
     createGroup(targetName: string, groupName: string): void {
         this.updateGroups(targetName, groups => {
             this.assertGroupName(groups, groupName);
-            groups.push({ GroupName: groupName, Files: { File: [] } });
+            groups.push({ GroupName: groupName });
         });
     }
 
@@ -74,7 +74,7 @@ export class UvprojEditor {
                 const filePath = this.toProjectPath(absolutePath);
                 if (!known.has(filePath.toLowerCase())) files.push(this.createFileNode(filePath));
             }
-            group.Files = { File: files };
+            this.setGroupFiles(group, files);
         });
     }
 
@@ -85,7 +85,7 @@ export class UvprojEditor {
             const index = files.findIndex(file => this.samePath(file.FilePath, filePath));
             if (index === -1) throw new Error(`File '${filePath}' was not found in '${groupName}'.`);
             files.splice(index, 1);
-            group.Files = { File: files };
+            this.setGroupFiles(group, files);
         });
     }
 
@@ -100,8 +100,8 @@ export class UvprojEditor {
             const [file] = fromFiles.splice(index, 1);
             const toFiles = this.asArray(to.Files?.File);
             if (!toFiles.some(item => this.samePath(item.FilePath, file.FilePath))) toFiles.push(file);
-            from.Files = { File: fromFiles };
-            to.Files = { File: toFiles };
+            this.setGroupFiles(from, fromFiles);
+            this.setGroupFiles(to, toFiles);
         });
     }
 
@@ -110,6 +110,9 @@ export class UvprojEditor {
             const groupsNode = target.Groups && typeof target.Groups === 'object' ? target.Groups : { Group: [] };
             const groups = this.asArray(groupsNode.Group);
             update(groups);
+            groups.forEach(group => {
+                if (!this.asArray(group.Files?.File).length) delete group.Files;
+            });
             groupsNode.Group = groups;
             target.Groups = groupsNode;
             return { tag: 'Groups', xml: new XMLBuilder(this.builderOptions()).build({ Groups: groupsNode }) };
@@ -273,6 +276,11 @@ export class UvprojEditor {
             return absoluteKeilPath;
         }
         return projectRelativePath;
+    }
+
+    private setGroupFiles(group: Record<string, any>, files: any[]): void {
+        if (files.length) group.Files = { File: files };
+        else delete group.Files;
     }
 
     private normalizeWindowsDrive(path: string): string {
