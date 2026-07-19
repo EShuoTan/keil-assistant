@@ -60,3 +60,8 @@ test('rejects duplicate group names', () => {
         rmSync(directory, { recursive: true, force: true });
     }
 });
+
+test('uppercases the drive letter for a path on another drive', () => {
+    const editor = new UvprojEditor(new File('D:\\project\\demo.uvproj'));
+    assert.equal(editor.toProjectPath('c:\\external\\source.c'), 'C:\\external\\source.c');
+});

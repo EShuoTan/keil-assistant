@@ -1,5 +1,5 @@
 import { XMLBuilder, XMLParser } from 'fast-xml-parser';
-import { relative } from 'path';
+import { parse, relative, resolve } from 'path';
 import { File } from '../node_utility/File';
 
 type TargetDom = Record<string, any>;
@@ -225,14 +225,27 @@ export class UvprojEditor {
 
     /** Returns a project-relative path when possible, otherwise a Keil-compatible absolute path. */
     toProjectPath(absolutePath: string): string {
-        const path = relative(this.projectFile.dir, absolutePath).replace(/\\/g, '/');
-        // Keil accepts absolute FilePath entries. Use one when the selected file is outside
-        // the project directory instead of producing a fragile ../../ path.
-        if (path.startsWith('../') || path === '..') {
-            return absolutePath.replace(/^([a-z]):/, (_match, drive: string) => `${drive.toUpperCase()}:`);
+        const projectDirectory = resolve(this.projectFile.dir);
+        const selectedPath = resolve(absolutePath);
+        const absoluteKeilPath = this.normalizeWindowsDrive(selectedPath);
+        const projectRoot = parse(projectDirectory).root.toLowerCase();
+        const selectedRoot = parse(selectedPath).root.toLowerCase();
+
+        // A project file cannot safely refer to another volume with ../ paths.
+        if (projectRoot !== selectedRoot) return absoluteKeilPath;
+
+        const projectRelativePath = relative(projectDirectory, selectedPath);
+        if (!projectRelativePath) throw new Error('A file path is required.');
+
+        // Even on the same volume, keep paths outside the project self-contained.
+        if (projectRelativePath === '..' || projectRelativePath.startsWith(`..${File.sep}`)) {
+            return absoluteKeilPath;
         }
-        if (!path) throw new Error('A file path is required.');
-        return path;
+        return projectRelativePath;
+    }
+
+    private normalizeWindowsDrive(path: string): string {
+        return path.replace(/^([a-z]):/, (_match, drive: string) => `${drive.toUpperCase()}:`);
     }
 
     private samePath(left: unknown, right: string): boolean {
