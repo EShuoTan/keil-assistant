@@ -294,6 +294,6 @@ export class UvprojEditor {
     private createFileNode(filePath: string): Record<string, any> {
         const extension = filePath.split('.').pop()?.toLowerCase();
         const fileType = extension === 'c' ? 1 : extension === 's' || extension === 'asm' || extension === 'a51' ? 2 : extension === 'lib' || extension === 'a' ? 4 : 5;
-        return { FileName: filePath.split('/').pop(), FileType: fileType, FilePath: filePath, FileOption: { CommonProperty: { IncludeInBuild: 1 } } };
+        return { FileName: filePath.split('/').pop(), FileType: fileType, FilePath: filePath };
     }
 }

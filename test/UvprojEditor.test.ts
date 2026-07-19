@@ -36,6 +36,7 @@ test('edits only the selected target groups and include paths', () => {
 
         const result = readFileSync(projectPath, 'utf8');
         assert.match(result, /<FileName>b\.c<\/FileName>/);
+        assert.doesNotMatch(result, /<FileOption>/);
         assert.match(result, new RegExp(`<FilePath>${externalSourcePath.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}<\\/FilePath>`));
         assert.doesNotMatch(result, /<FileName>a\.c<\/FileName>/);
         assert.match(result, /<IncludePath>New Inc;Lib<\/IncludePath><\/VariousControls>/);
