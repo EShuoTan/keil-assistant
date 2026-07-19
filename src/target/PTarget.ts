@@ -350,11 +350,6 @@ export abstract class PTarget implements IView {
         for (const group of groups) {
             const groupName = String(group['GroupName']);
 
-            if (!group['Files']) {
-                this.project.logger.log(`[Warn] 发现无效的文件组，Group: ${groupName}`);
-                continue;
-            }
-
             let isGroupExcluded = false;
             const gOption = group['GroupOption'];
 
