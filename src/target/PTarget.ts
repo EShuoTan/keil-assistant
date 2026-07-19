@@ -3,7 +3,7 @@ import { EventEmitter as EventsEmitter } from 'events';
 import { File } from "../node_utility/File";
 import type { KeilProjectInfo } from "../core/KeilProjectInfo";
 import type { OutputChannel } from "vscode";
-import { commands, l10n, window } from "vscode";
+import { commands, l10n, Uri, window } from "vscode";
 import { FileGroup } from "../core/FileGroup";
 import { normalize, resolve } from 'path';
 import { ResourceManager } from "../ResourceManager";
@@ -586,12 +586,13 @@ export abstract class PTarget implements IView {
     }
 
     async createFile(group: FileGroup): Promise<void> {
-        const relativePath = await window.showInputBox({ prompt: 'New file path (relative to the project)', validateInput: value => {
-            const trimmed = value.trim();
-            return !trimmed || path.isAbsolute(trimmed) || trimmed.split(/[\\/]/).includes('..') ? 'Enter a path inside the project directory.' : undefined;
-        }});
-        if (!relativePath) return;
-        const filePath = path.resolve(this.project.uvprjFile.dir, relativePath.trim());
+        const file = await window.showSaveDialog({
+            title: 'Create new file',
+            defaultUri: Uri.file(this.project.uvprjFile.dir),
+            saveLabel: 'Create'
+        });
+        if (!file) return;
+        const filePath = file.fsPath;
         if (existsSync(filePath)) {
             window.showWarningMessage('File already exists. Use Add File to add it to the group.');
             return;
