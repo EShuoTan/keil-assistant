@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import test from 'node:test';
 import { File } from '../src/node_utility/File';
 import { UvprojEditor } from '../src/core/UvprojEditor';
@@ -37,7 +37,9 @@ test('edits only the selected target groups and include paths', () => {
         const result = readFileSync(projectPath, 'utf8');
         assert.match(result, /<FileName>b\.c<\/FileName>/);
         assert.doesNotMatch(result, /<FileOption>/);
-        assert.match(result, new RegExp(`<FilePath>${externalSourcePath.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}<\\/FilePath>`));
+        assert.match(result, /<FilePath>\.\\b\.c<\/FilePath>/);
+        const externalProjectPath = relative(directory, externalSourcePath);
+        assert.match(result, new RegExp(`<FilePath>${externalProjectPath.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}<\\/FilePath>`));
         assert.doesNotMatch(result, /<FileName>a\.c<\/FileName>/);
         assert.match(result, /<IncludePath>New Inc;Lib<\/IncludePath><\/VariousControls>/);
         assert.match(result, /<OtherOptions><IncludePath>do-not-edit<\/IncludePath><\/OtherOptions>/);
@@ -95,4 +97,14 @@ test('preserves the project indentation when rewriting groups', () => {
 test('uppercases the drive letter for a path on another drive', () => {
     const editor = new UvprojEditor(new File('D:\\project\\demo.uvproj'));
     assert.equal(editor.toProjectPath('c:\\external\\source.c'), 'C:\\external\\source.c');
+});
+
+test('prefixes project-relative file paths with .\\', () => {
+    const editor = new UvprojEditor(new File('C:\\project\\demo.uvproj'));
+    assert.equal(editor.toProjectPath('C:\\project\\main.c'), '.\\main.c');
+});
+
+test('uses a relative parent path for files outside the project directory', () => {
+    const editor = new UvprojEditor(new File('C:\\workspace\\MDK-ARM\\demo.uvproj'));
+    assert.equal(editor.toProjectPath('C:\\workspace\\Src\\main.c'), '..\\Src\\main.c');
 });

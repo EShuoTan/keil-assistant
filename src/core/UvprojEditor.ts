@@ -69,10 +69,10 @@ export class UvprojEditor {
         this.updateGroups(targetName, groups => {
             const group = this.findGroup(groups, groupName);
             const files = this.asArray(group.Files?.File);
-            const known = new Set(files.map(file => String(file.FilePath).replace(/\\/g, '/').toLowerCase()));
+            const known = new Set(files.map(file => this.normalizeProjectPath(file.FilePath)));
             for (const absolutePath of absolutePaths) {
                 const filePath = this.toProjectPath(absolutePath);
-                if (!known.has(filePath.toLowerCase())) files.push(this.createFileNode(filePath));
+                if (!known.has(this.normalizeProjectPath(filePath))) files.push(this.createFileNode(filePath));
             }
             this.setGroupFiles(group, files);
         });
@@ -271,11 +271,11 @@ export class UvprojEditor {
         const projectRelativePath = relative(projectDirectory, selectedPath);
         if (!projectRelativePath) throw new Error('A file path is required.');
 
-        // Even on the same volume, keep paths outside the project self-contained.
-        if (projectRelativePath === '..' || projectRelativePath.startsWith(`..${File.sep}`)) {
-            return absoluteKeilPath;
-        }
-        return projectRelativePath;
+        // The directory containing the .uvproj file is Keil's path base. Files in
+        // parent directories must keep their ../ path; only cross-volume files need
+        // an absolute path.
+        if (projectRelativePath === '..' || projectRelativePath.startsWith(`..${File.sep}`)) return projectRelativePath;
+        return `.\\${projectRelativePath}`;
     }
 
     private setGroupFiles(group: Record<string, any>, files: any[]): void {
@@ -288,12 +288,16 @@ export class UvprojEditor {
     }
 
     private samePath(left: unknown, right: string): boolean {
-        return String(left).replace(/\\/g, '/').toLowerCase() === right.replace(/\\/g, '/').toLowerCase();
+        return this.normalizeProjectPath(left) === this.normalizeProjectPath(right);
+    }
+
+    private normalizeProjectPath(path: unknown): string {
+        return String(path).replace(/\\/g, '/').replace(/^\.\//, '').toLowerCase();
     }
 
     private createFileNode(filePath: string): Record<string, any> {
         const extension = filePath.split('.').pop()?.toLowerCase();
         const fileType = extension === 'c' ? 1 : extension === 's' || extension === 'asm' || extension === 'a51' ? 2 : extension === 'lib' || extension === 'a' ? 4 : 5;
-        return { FileName: filePath.split('/').pop(), FileType: fileType, FilePath: filePath };
+        return { FileName: filePath.split(/[\\/]/).pop(), FileType: fileType, FilePath: filePath };
     }
 }
