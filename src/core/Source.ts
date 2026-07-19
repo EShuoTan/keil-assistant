@@ -5,6 +5,8 @@ export class Source implements IView {
 
     label: string;
     prjID: string;
+    targetName?: string;
+    groupName?: string;
     icons?: { light: string; dark: string; } | undefined;
     tooltip?: string | undefined;
     contextVal?: string | undefined = 'Source';
@@ -15,8 +17,10 @@ export class Source implements IView {
 
     children: Source[] | undefined;
 
-    constructor(pID: string, file: File, _enable = true) {
+    constructor(pID: string, file: File, _enable = true, targetName?: string, groupName?: string) {
         this.prjID = pID;
+        this.targetName = targetName;
+        this.groupName = groupName;
         this.enable = _enable;
         this.file = file;
         this.label = this.file.name;

@@ -1,0 +1,62 @@
+import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
+import { File } from '../src/node_utility/File';
+import { UvprojEditor } from '../src/core/UvprojEditor';
+
+const fixture = `<?xml version="1.0"?>
+<Project><Targets>
+  <Target><TargetName>ARM</TargetName><TargetOption><OtherOptions><IncludePath>do-not-edit</IncludePath></OtherOptions><TargetArmAds><Cads><VariousControls><IncludePath>Inc;Lib</IncludePath></VariousControls></Cads></TargetArmAds></TargetOption><Groups><Group><GroupName>Main</GroupName><Files><File><FileName>a.c</FileName><FileType>1</FileType><FilePath>a.c</FilePath></File></Files></Group></Groups></Target>
+  <Target><TargetName>C51</TargetName><TargetOption><Target51><C51><VariousControls><IncludePath>Old</IncludePath></VariousControls></C51></Target51></TargetOption><Groups></Groups></Target>
+</Targets><Unrelated>must stay untouched</Unrelated></Project>`;
+
+test('edits only the selected target groups and include paths', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'keil-assistant-test-'));
+    const projectPath = join(directory, 'demo.uvproj');
+    const sourcePath = join(directory, 'b.c');
+    const externalDirectory = mkdtempSync(join(tmpdir(), 'keil-assistant-external-'));
+    const externalSourcePath = join(externalDirectory, 'external.c');
+    writeFileSync(projectPath, fixture);
+    writeFileSync(sourcePath, '');
+    writeFileSync(externalSourcePath, '');
+
+    try {
+        const editor = new UvprojEditor(new File(projectPath));
+        editor.createGroup('ARM', 'Drivers');
+        editor.renameGroup('ARM', 'Drivers', 'HAL');
+        editor.addFiles('ARM', 'HAL', [sourcePath]);
+        editor.addFiles('ARM', 'HAL', [externalSourcePath]);
+        editor.moveFile('ARM', 'HAL', 'Main', 'b.c');
+        editor.removeFile('ARM', 'Main', 'a.c');
+        editor.setIncludePaths('ARM', ['New Inc', 'Lib']);
+        editor.createGroup('C51', 'Startup');
+        editor.setIncludePaths('C51', []);
+
+        const result = readFileSync(projectPath, 'utf8');
+        assert.match(result, /<FileName>b\.c<\/FileName>/);
+        assert.match(result, new RegExp(`<FilePath>${externalSourcePath.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}<\\/FilePath>`));
+        assert.doesNotMatch(result, /<FileName>a\.c<\/FileName>/);
+        assert.match(result, /<IncludePath>New Inc;Lib<\/IncludePath><\/VariousControls>/);
+        assert.match(result, /<OtherOptions><IncludePath>do-not-edit<\/IncludePath><\/OtherOptions>/);
+        assert.match(result, /<TargetName>C51<\/TargetName>[\s\S]*?<IncludePath><\/IncludePath>/);
+        assert.match(result, /<GroupName>Startup<\/GroupName>/);
+        assert.match(result, /<Unrelated>must stay untouched<\/Unrelated>/);
+    } finally {
+        rmSync(directory, { recursive: true, force: true });
+        rmSync(externalDirectory, { recursive: true, force: true });
+    }
+});
+
+test('rejects duplicate group names', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'keil-assistant-test-'));
+    const projectPath = join(directory, 'demo.uvproj');
+    writeFileSync(projectPath, fixture);
+    try {
+        const editor = new UvprojEditor(new File(projectPath));
+        assert.throws(() => editor.createGroup('ARM', 'Main'), /already exists/);
+    } finally {
+        rmSync(directory, { recursive: true, force: true });
+    }
+});

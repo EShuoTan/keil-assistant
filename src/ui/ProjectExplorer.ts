@@ -270,7 +270,7 @@ export class ProjectExplorer implements TreeDataProvider<IView> {
         }
     }
 
-    getTarget(view?: IView): PTarget | undefined {
+    getTarget(view?: Pick<IView, 'prjID' | 'label'>): PTarget | undefined {
         if (view) {
             const prj = this.prjList.get(view.prjID);
 

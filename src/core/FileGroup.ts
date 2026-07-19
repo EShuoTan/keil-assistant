@@ -5,6 +5,7 @@ export class FileGroup implements IView {
 
     label: string;
     prjID: string;
+    targetName: string;
     tooltip?: string | undefined;
     contextVal?: string | undefined = 'FileGroup';
     icons?: { light: string; dark: string; };
@@ -13,9 +14,10 @@ export class FileGroup implements IView {
     //----
     sources: Source[];
 
-    constructor(pID: string, gName: string, disabled: boolean) {
+    constructor(pID: string, targetName: string, gName: string, disabled: boolean) {
         this.label = gName;
         this.prjID = pID;
+        this.targetName = targetName;
         this.sources = [];
         this.tooltip = gName;
         this._disabled = disabled;

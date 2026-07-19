@@ -8,12 +8,13 @@ import { FileGroup } from "../core/FileGroup";
 import { normalize, resolve } from 'path';
 import { ResourceManager } from "../ResourceManager";
 import { Source } from "../core/Source";
-import { closeSync, openSync, readSync, statSync, watchFile, writeFileSync } from "fs";
+import { closeSync, mkdirSync, openSync, readSync, statSync, watchFile, writeFileSync } from "fs";
 import { execSync, spawn } from "child_process";
 import iconv from 'iconv-lite';
 import { CompileCommand, CppProperty } from "./comm";
 import path = require("path");
 import { existsSync } from 'fs';
+import { UvprojEditor } from '../core/UvprojEditor';
 
 export type UVisonInfo = {
     schemaVersion: string | undefined;
@@ -364,7 +365,7 @@ export abstract class PTarget implements IView {
                     isGroupExcluded = (gComProps['IncludeInBuild'] === 0);
                 }
             }
-            const nGrp = new FileGroup(this.prjID, groupName, isGroupExcluded);
+            const nGrp = new FileGroup(this.prjID, this.targetName, groupName, isGroupExcluded);
 
             // 处理文件列表（使用解构+管道操作优化）
             const fileList = [group['Files']]
@@ -391,7 +392,7 @@ export abstract class PTarget implements IView {
                 const isExcluded = isGroupExcluded ||
                     fileOption?.CommonProperty?.IncludeInBuild === 0;
 
-                nGrp.sources.push(new Source(this.prjID, new File(absPath), !isExcluded));
+                nGrp.sources.push(new Source(this.prjID, new File(absPath), !isExcluded, this.targetName, groupName));
             });
 
             this.fGroups.push(nGrp);
@@ -553,6 +554,112 @@ export abstract class PTarget implements IView {
 
     getChildViews(): IView[] | undefined {
         return this.fGroups;
+    }
+
+    private get editor(): UvprojEditor {
+        return new UvprojEditor(this.project.uvprjFile);
+    }
+
+    private async editProject(action: () => void): Promise<void> {
+        try {
+            action();
+            await this.load();
+            this._event.emit('dataChanged');
+        } catch (error) {
+            window.showErrorMessage((error as Error).message);
+        }
+    }
+
+    async createGroup(): Promise<void> {
+        const name = await window.showInputBox({ prompt: 'New group name', validateInput: value => value.trim() ? undefined : 'Group name cannot be empty.' });
+        if (name) await this.editProject(() => this.editor.createGroup(this.targetName, name.trim()));
+    }
+
+    async renameGroup(group: FileGroup): Promise<void> {
+        const name = await window.showInputBox({ prompt: 'New group name', value: group.label, validateInput: value => value.trim() ? undefined : 'Group name cannot be empty.' });
+        if (name && name.trim() !== group.label) await this.editProject(() => this.editor.renameGroup(this.targetName, group.label, name.trim()));
+    }
+
+    async deleteGroup(group: FileGroup): Promise<void> {
+        const choice = await window.showWarningMessage(`Remove group '${group.label}' from this project? Files on disk will not be deleted.`, { modal: true }, 'Remove');
+        if (choice === 'Remove') await this.editProject(() => this.editor.deleteGroup(this.targetName, group.label));
+    }
+
+    async addFiles(group: FileGroup): Promise<void> {
+        const files = await window.showOpenDialog({ canSelectFiles: true, canSelectFolders: false, canSelectMany: true, openLabel: 'Add to Keil group' });
+        if (files?.length) await this.editProject(() => this.editor.addFiles(this.targetName, group.label, files.map(file => file.fsPath)));
+    }
+
+    async createFile(group: FileGroup): Promise<void> {
+        const relativePath = await window.showInputBox({ prompt: 'New file path (relative to the project)', validateInput: value => {
+            const trimmed = value.trim();
+            return !trimmed || path.isAbsolute(trimmed) || trimmed.split(/[\\/]/).includes('..') ? 'Enter a path inside the project directory.' : undefined;
+        }});
+        if (!relativePath) return;
+        const filePath = path.resolve(this.project.uvprjFile.dir, relativePath.trim());
+        if (existsSync(filePath)) {
+            window.showWarningMessage('File already exists. Use Add File to add it to the group.');
+            return;
+        }
+        try {
+            mkdirSync(path.dirname(filePath), { recursive: true });
+            writeFileSync(filePath, '', { flag: 'wx' });
+        } catch (error) {
+            window.showErrorMessage(`Failed to create file: ${(error as Error).message}`);
+            return;
+        }
+        await this.editProject(() => this.editor.addFiles(this.targetName, group.label, [filePath]));
+    }
+
+    async removeSource(source: Source): Promise<void> {
+        if (!source.groupName) return;
+        const choice = await window.showWarningMessage(`Remove '${source.label}' from this project? The file on disk will not be deleted.`, { modal: true }, 'Remove');
+        if (choice !== 'Remove') return;
+        const relativePath = path.relative(this.project.uvprjFile.dir, source.file.path).replace(/\\/g, '/');
+        await this.editProject(() => this.editor.removeFile(this.targetName, source.groupName!, relativePath));
+    }
+
+    async moveSource(source: Source): Promise<void> {
+        if (!source.groupName) return;
+        const destination = await window.showQuickPick(this.fGroups.filter(group => group.label !== source.groupName).map(group => group.label), { placeHolder: 'Move file to group' });
+        if (!destination) return;
+        const relativePath = path.relative(this.project.uvprjFile.dir, source.file.path).replace(/\\/g, '/');
+        await this.editProject(() => this.editor.moveFile(this.targetName, source.groupName!, destination, relativePath));
+    }
+
+    async editIncludePaths(): Promise<void> {
+        type IncludePick = { label: string, description?: string, pathValue?: string, action?: 'add' | 'save' };
+        let paths: string[];
+        try {
+            paths = this.editor.getIncludePaths(this.targetName);
+        } catch (error) {
+            window.showErrorMessage((error as Error).message);
+            return;
+        }
+        while (true) {
+            const items: IncludePick[] = [
+                ...paths.map((pathValue, index) => ({ label: pathValue, description: `Path ${index + 1}`, pathValue })),
+                { label: '$(add) Add folder', action: 'add' },
+                { label: '$(check) Save changes', action: 'save' }
+            ];
+            const pick = await window.showQuickPick(items, { placeHolder: 'Select a path to edit, or choose an action' });
+            if (!pick || pick.action === 'save') break;
+            if (pick.action === 'add') {
+                const folders = await window.showOpenDialog({ canSelectFiles: false, canSelectFolders: true, canSelectMany: false, openLabel: 'Add include folder' });
+                if (folders?.[0]) paths.push(this.editor.toProjectPath(folders[0].fsPath));
+                continue;
+            }
+            const index = paths.indexOf(pick.pathValue!);
+            const action = await window.showQuickPick(['Edit', 'Delete', 'Move up', 'Move down'], { placeHolder: pick.pathValue });
+            if (index === -1 || !action) continue;
+            if (action === 'Edit') {
+                const value = await window.showInputBox({ prompt: 'Include path', value: paths[index] });
+                if (value?.trim()) paths[index] = value.trim();
+            } else if (action === 'Delete') paths.splice(index, 1);
+            else if (action === 'Move up' && index > 0) [paths[index - 1], paths[index]] = [paths[index], paths[index - 1]];
+            else if (action === 'Move down' && index < paths.length - 1) [paths[index + 1], paths[index]] = [paths[index], paths[index + 1]];
+        }
+        await this.editProject(() => this.editor.setIncludePaths(this.targetName, paths));
     }
 
     protected abstract checkProject(target: any): Error | undefined;

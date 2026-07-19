@@ -54,6 +54,7 @@
     "compile": "yarn check-types && tsx esbuild.ts",
     "compile:prod": "yarn check-types && tsx esbuild.ts --production",
     "compile:unit-test": "tsc --build test.tsconfig.json",
+    "test:unit": "tsx --test test/UvprojEditor.test.ts",
     "watch:unit-test": "tsc --build test.tsconfig.json --watch",
     "compile:tests-out": "tsc -p test.tsconfig.json --outDir out",
     "watch:tests-out": "tsc -p test.tsconfig.json --watch --outDir out",
@@ -253,6 +254,38 @@
       {
         "command": "project.generateCompileCommandsJson",
         "title": "%keil-assistant.contributes.commands.project-generateCompileCommandsJson%"
+      },
+      {
+        "command": "project.editIncludePaths",
+        "title": "Edit Include Paths"
+      },
+      {
+        "command": "group.create",
+        "title": "New Group"
+      },
+      {
+        "command": "group.rename",
+        "title": "Rename Group"
+      },
+      {
+        "command": "group.delete",
+        "title": "Remove Group"
+      },
+      {
+        "command": "group.addFile",
+        "title": "Add Existing Files"
+      },
+      {
+        "command": "group.newFile",
+        "title": "New File"
+      },
+      {
+        "command": "source.remove",
+        "title": "Remove from Group"
+      },
+      {
+        "command": "source.move",
+        "title": "Move to Group"
       }
     ],
     "menus": {
@@ -291,6 +324,38 @@
           "command": "project.download",
           "group": "inline",
           "when": "viewItem == Target"
+        },
+        {
+          "command": "project.editIncludePaths",
+          "when": "viewItem == Target"
+        },
+        {
+          "command": "group.create",
+          "when": "viewItem == Target"
+        },
+        {
+          "command": "group.rename",
+          "when": "viewItem == FileGroup"
+        },
+        {
+          "command": "group.delete",
+          "when": "viewItem == FileGroup"
+        },
+        {
+          "command": "group.addFile",
+          "when": "viewItem == FileGroup"
+        },
+        {
+          "command": "group.newFile",
+          "when": "viewItem == FileGroup"
+        },
+        {
+          "command": "source.remove",
+          "when": "viewItem == Source"
+        },
+        {
+          "command": "source.move",
+          "when": "viewItem == Source"
         },
         {
           "command": "item.copyValue",

@@ -13,6 +13,9 @@ import { ResourceManager } from './ResourceManager';
 import { stat } from 'fs';
 import { ProjectExplorer } from './ui/ProjectExplorer';
 import type { IView } from './core/IView';
+import type { PTarget } from './target/PTarget';
+import type { FileGroup } from './core/FileGroup';
+import type { Source } from './core/Source';
 
 let myStatusBarItem: StatusBarItem;
 let channel: OutputChannel;
@@ -89,6 +92,15 @@ export function activate(context: ExtensionContext) {
     subscriber.push(commands.registerCommand('project.generateCompileCommandsJson',
         (item: IView) => prjExplorer.getTarget(item)?.updateCompileCommands()
     ));
+
+    subscriber.push(commands.registerCommand('project.editIncludePaths', (item: IView) => (item as PTarget).editIncludePaths()));
+    subscriber.push(commands.registerCommand('group.create', (item: IView) => (item as PTarget).createGroup()));
+    subscriber.push(commands.registerCommand('group.rename', (item: FileGroup) => prjExplorer.getTarget({ prjID: item.prjID, label: item.targetName })?.renameGroup(item)));
+    subscriber.push(commands.registerCommand('group.delete', (item: FileGroup) => prjExplorer.getTarget({ prjID: item.prjID, label: item.targetName })?.deleteGroup(item)));
+    subscriber.push(commands.registerCommand('group.addFile', (item: FileGroup) => prjExplorer.getTarget({ prjID: item.prjID, label: item.targetName })?.addFiles(item)));
+    subscriber.push(commands.registerCommand('group.newFile', (item: FileGroup) => prjExplorer.getTarget({ prjID: item.prjID, label: item.targetName })?.createFile(item)));
+    subscriber.push(commands.registerCommand('source.remove', (item: Source) => prjExplorer.getTarget({ prjID: item.prjID, label: item.targetName ?? '' })?.removeSource(item)));
+    subscriber.push(commands.registerCommand('source.move', (item: Source) => prjExplorer.getTarget({ prjID: item.prjID, label: item.targetName ?? '' })?.moveSource(item)));
 
     subscriber.push(myStatusBarItem);
 
