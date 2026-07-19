@@ -128,8 +128,39 @@ export class UvprojEditor {
         const replacement = update(target);
         const childRange = replacement.path ? this.findNestedElement(targetRange.xml, replacement.path) : this.findElement(targetRange.xml, replacement.tag);
         if (!childRange) throw new Error(`Target '${targetName}' does not contain <${replacement.tag}>.`);
-        const content = targetRange.xml.slice(0, childRange.start) + replacement.xml + targetRange.xml.slice(childRange.end);
+        const formattedReplacement = this.formatReplacement(replacement.xml, targetRange.xml, childRange.start);
+        const content = targetRange.xml.slice(0, childRange.start) + formattedReplacement + targetRange.xml.slice(childRange.end);
         this.projectFile.write(source.slice(0, targetRange.start) + content + source.slice(targetRange.end));
+    }
+
+    /** Aligns serialized XML fragments with the indentation and line endings of the project file. */
+    private formatReplacement(replacement: string, source: string, start: number): string {
+        const lineStart = Math.max(source.lastIndexOf('\n', start - 1) + 1, 0);
+        const baseIndent = source.slice(lineStart, start).match(/^[\t ]*$/)?.[0] ?? '';
+        const newline = source.includes('\r\n') ? '\r\n' : '\n';
+        const indentUnit = this.detectIndentUnit(source);
+
+        const lines = replacement.replace(/\r?\n$/, '').split(/\r?\n/);
+        return lines.map((line, index) => {
+            if (index === 0 || !line) return line;
+            const leadingSpaces = line.match(/^ */)?.[0].length ?? 0;
+            return baseIndent + indentUnit.repeat(leadingSpaces / 2) + line.slice(leadingSpaces);
+        }).join(newline);
+    }
+
+    private detectIndentUnit(xml: string): string {
+        const indents = [...xml.matchAll(/(?:^|\r?\n)([\t ]+)</g)].map(match => match[1]);
+        if (indents.some(indent => indent.includes('\t'))) return '\t';
+
+        const widths = indents.map(indent => indent.length).filter(Boolean);
+        if (!widths.length) return '  ';
+        const width = widths.reduce((common, value) => this.greatestCommonDivisor(common, value));
+        return ' '.repeat(width || 2);
+    }
+
+    private greatestCommonDivisor(left: number, right: number): number {
+        while (right) [left, right] = [right, left % right];
+        return left;
     }
 
     private getTargetXml(xml: string, targetName: string): { start: number, end: number, xml: string } {

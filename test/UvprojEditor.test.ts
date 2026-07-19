@@ -61,6 +61,22 @@ test('rejects duplicate group names', () => {
     }
 });
 
+test('preserves the project indentation when rewriting groups', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'keil-assistant-test-'));
+    const projectPath = join(directory, 'demo.uvproj');
+    const indentedFixture = `<?xml version="1.0"?>\r\n<Project>\r\n    <Targets>\r\n        <Target>\r\n            <TargetName>ARM</TargetName>\r\n            <Groups>\r\n                <Group>\r\n                    <GroupName>Main</GroupName>\r\n                    <Files/>\r\n                </Group>\r\n            </Groups>\r\n        </Target>\r\n    </Targets>\r\n</Project>`;
+    writeFileSync(projectPath, indentedFixture);
+    try {
+        new UvprojEditor(new File(projectPath)).renameGroup('ARM', 'Main', 'Application');
+        const result = readFileSync(projectPath, 'utf8');
+        assert.match(result, /\r\n            <Groups>\r\n                <Group>\r\n                    <GroupName>Application<\/GroupName>/);
+        assert.doesNotMatch(result, /\n  <Group>/);
+        assert.doesNotMatch(result, /<\/Groups>\r?\n\r?\n/);
+    } finally {
+        rmSync(directory, { recursive: true, force: true });
+    }
+});
+
 test('uppercases the drive letter for a path on another drive', () => {
     const editor = new UvprojEditor(new File('D:\\project\\demo.uvproj'));
     assert.equal(editor.toProjectPath('c:\\external\\source.c'), 'C:\\external\\source.c');
