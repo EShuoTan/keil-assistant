@@ -132,6 +132,17 @@ export class ResourceManager {
     getProjectCustomIncludePaths(): string[] {
         return this.getAppConfig().get<string[]>('Project.CustomIncludePaths') ?? [];
     }
+
+    getProjectCustomDefines(): string[] {
+        return this.getAppConfig().get<string[]>('Project.CustomDefines') ?? [];
+    }
+
+    getProjectDefinesMode(): 'merge' | 'replace' {
+        const mode = this.getAppConfig().get<string>('Project.DefinesMode');
+
+        return mode === 'replace' ? 'replace' : 'merge';
+    }
+
     getProjectIntelliSenseMode(): string {
         return this.getAppConfig().get<string>('Project.IntelliSenseMode') ?? "";
     }

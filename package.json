@@ -133,6 +133,25 @@
             "markdownDescription": "%keil-assistant.contributes.conf.props.project.customIncludePaths.description%",
             "default": []
           },
+          "KeilAssistant.Project.CustomDefines": {
+            "type": "array",
+            "scope": "resource",
+            "items": {
+              "type": "string"
+            },
+            "markdownDescription": "%keil-assistant.contributes.conf.props.project.customDefines.description%",
+            "default": []
+          },
+          "KeilAssistant.Project.DefinesMode": {
+            "type": "string",
+            "scope": "resource",
+            "enum": [
+              "merge",
+              "replace"
+            ],
+            "markdownDescription": "%keil-assistant.contributes.conf.props.project.definesMode.description%",
+            "default": "merge"
+          },
           "KeilAssistant.Project.FindMaxDepth": {
             "type": "number",
             "scope": "resource",

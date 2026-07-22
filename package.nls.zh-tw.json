@@ -10,6 +10,8 @@
     "keil-assistant.contributes.conf.props.project.excludeList.description": "uVision 項目檔名排除清單, Example: \r\n\r\n default: [\r\n\r\ntemplate.uvproj,\r\n\r\ntemplate.uvprojx,\r\n\r\ntemplate.uvmpw\r\n\r\n]",
     "keil-assistant.contributes.conf.props.project.fileLocationList.description": "uVision 項目檔位置",
     "keil-assistant.contributes.conf.props.project.customIncludePaths.description": "uVision 項目自定義頭文件路徑; 使用相對路徑, 例如: \r\n\r\n../lib/inc,\r\n\r\n ../common/inc",
+    "keil-assistant.contributes.conf.props.project.customDefines.description": "新增至產生的 `c_cpp_properties.json` 中的自訂前置處理器巨集，例如：`DEBUG`、`BOARD_REV=2`。",
+    "keil-assistant.contributes.conf.props.project.definesMode.description": "控制產生的 `defines`：`merge` 合併專案巨集與自訂巨集；`replace` 僅使用自訂巨集。",
     "keil-assistant.contributes.commands.project-open.title": "打開Keil uVision專案",
     "keil-assistant.contributes.commands.project-switch.title": "切換目標",
     "keil-assistant.contributes.commands.project-active.title": "活動專案",

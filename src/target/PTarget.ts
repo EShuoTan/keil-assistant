@@ -113,7 +113,15 @@ export abstract class PTarget implements IView {
         const compilerPath = this.targetName.startsWith("ARM") ? this.compilerPath : undefined;
         // 提前将 Set 转换为数组，避免多次调用 Array.from
         const includeArray = Array.from(this.includes);
-        const defineArray = Array.from(this.defines);
+        const resourceManager = ResourceManager.getInstance();
+        const customDefines = resourceManager.getProjectCustomDefines()
+            .map(define => define.trim())
+            .filter(Boolean);
+        const defineArray = Array.from(new Set(
+            resourceManager.getProjectDefinesMode() === 'replace'
+                ? customDefines
+                : [...this.defines, ...customDefines]
+        ));
         const cppProperty = {
             name: `${this.cppConfigName}`,
             cStandard: this.cStandard,
