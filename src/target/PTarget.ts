@@ -45,6 +45,7 @@ export abstract class PTarget implements IView {
     protected fGroups: FileGroup[];
     protected includes: Set<string>;
     protected defines: Set<string>;
+    private projectDefines: Set<string>;
 
     private uv4LogFile: File;
     // private uv4LogLockFileWatcher: FileWatcher;
@@ -72,6 +73,7 @@ export abstract class PTarget implements IView {
         this.compilerPath = ResourceManager.getInstance().getCompilerPath(this.getKeilPlatform(), this.toolName)?.replace(/\\/g, '/');
         this.includes = new Set();
         this.defines = new Set();
+        this.projectDefines = new Set();
         this.fGroups = [];
         this.cStandard = 'c11';
         this.cppStandard = 'c++17';
@@ -119,7 +121,7 @@ export abstract class PTarget implements IView {
             .filter(Boolean);
         const defineArray = Array.from(new Set(
             resourceManager.getProjectDefinesMode() === 'replace'
-                ? customDefines
+                ? [...this.projectDefines, ...customDefines]
                 : [...this.defines, ...customDefines]
         ));
         const cppProperty = {
@@ -283,6 +285,7 @@ export abstract class PTarget implements IView {
         }
         // set defines
         this.defines.clear();
+        this.projectDefines.clear();
 
         this.getDefineString(this.targetDOM);
         const incListStr: string = this.getIncString(this.targetDOM);
@@ -340,6 +343,10 @@ export abstract class PTarget implements IView {
 
         // RTE macros
         this.getRteDefines(this.rteDom);
+
+        // Keep definitions originating from the Keil project when system defaults
+        // are replaced by custom definitions.
+        this.projectDefines = new Set(this.defines);
 
         // add system macros
         this.getSysDefines(this.targetDOM);

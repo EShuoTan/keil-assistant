@@ -11,7 +11,7 @@
     "keil-assistant.contributes.conf.props.project.fileLocationList.description": "uVision 项目文件位置",
     "keil-assistant.contributes.conf.props.project.customIncludePaths.description": "uVision 项目自定义头文件路径; 使用相对路径, 例如: \r\n\r\n../lib/inc,\r\n\r\n ../common/inc",
     "keil-assistant.contributes.conf.props.project.customDefines.description": "添加到生成的 `c_cpp_properties.json` 中的自定义预处理宏，例如：`DEBUG`、`BOARD_REV=2`。",
-    "keil-assistant.contributes.conf.props.project.definesMode.description": "控制生成的 `defines`：`merge` 合并工程宏和自定义宏；`replace` 仅使用自定义宏。",
+    "keil-assistant.contributes.conf.props.project.definesMode.description": "控制生成的 `defines`：`merge` 包含系统默认宏；`replace` 使用自定义宏替换系统默认宏。Keil 工程宏和 RTE 宏始终保留。",
     "keil-assistant.contributes.commands.project-open.title": "打开Keil uVision的项目",
     "keil-assistant.contributes.commands.project-switch.title": "切换项目目标",
     "keil-assistant.contributes.commands.project-active.title": "激活项目",

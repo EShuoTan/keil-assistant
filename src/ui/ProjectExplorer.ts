@@ -35,6 +35,7 @@ export class ProjectExplorer implements TreeDataProvider<IView> {
         this.viewEvent = new EventEmitter();
         this.onDidChangeTreeData = this.viewEvent.event;
         context.subscriptions.push(window.registerTreeDataProvider('project', this));
+        context.subscriptions.push(window.registerTreeDataProvider('projectActivity', this));
         context.subscriptions.push(commands.registerCommand(this.itemClickCommand, (item: IView) => this.onItemClick(item)));
         this.workspacePath = '';
     }

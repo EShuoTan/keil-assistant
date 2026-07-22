@@ -99,6 +99,10 @@
       {
         "view": "project",
         "contents": "%keil-assistant.contributes.viewsWelcome.project.content%"
+      },
+      {
+        "view": "projectActivity",
+        "contents": "%keil-assistant.contributes.viewsWelcome.project.content%"
       }
     ],
     "configuration": [
@@ -312,7 +316,7 @@
         {
           "command": "explorer.open",
           "group": "navigation",
-          "when": "view == project"
+          "when": "view == project || view == projectActivity"
         }
       ],
       "view/item/context": [
@@ -482,6 +486,13 @@
         {
           "icon": "res/icons/icon.svg",
           "id": "project",
+          "name": "%keil-assistant.contributes.views.explorer.name%"
+        }
+      ],
+      "project": [
+        {
+          "icon": "res/icons/icon.svg",
+          "id": "projectActivity",
           "name": "%keil-assistant.contributes.views.explorer.name%"
         }
       ]
