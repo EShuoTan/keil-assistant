@@ -4,7 +4,7 @@ import { File } from '../node_utility/File';
 
 type TargetDom = Record<string, any>;
 
-/** Performs narrowly scoped edits to legacy Keil .uvproj XML files. */
+/** Performs narrowly scoped edits to Keil .uvproj and .uvprojx XML files. */
 export class UvprojEditor {
     private static readonly parserOptions = {
         attributeNamePrefix: '@_',
@@ -18,8 +18,8 @@ export class UvprojEditor {
     };
 
     constructor(private readonly projectFile: File) {
-        if (projectFile.suffix.toLowerCase() !== '.uvproj') {
-            throw new Error('Only .uvproj files can be edited.');
+        if (!['.uvproj', '.uvprojx'].includes(projectFile.suffix.toLowerCase())) {
+            throw new Error('Only .uvproj and .uvprojx files can be edited.');
         }
     }
 
@@ -271,7 +271,7 @@ export class UvprojEditor {
         const projectRelativePath = relative(projectDirectory, selectedPath);
         if (!projectRelativePath) throw new Error('A file path is required.');
 
-        // The directory containing the .uvproj file is Keil's path base. Files in
+        // The directory containing the project file is Keil's path base. Files in
         // parent directories must keep their ../ path; only cross-volume files need
         // an absolute path.
         if (projectRelativePath === '..' || projectRelativePath.startsWith(`..${File.sep}`)) return projectRelativePath;

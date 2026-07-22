@@ -52,6 +52,24 @@ test('edits only the selected target groups and include paths', () => {
     }
 });
 
+test('edits groups and include paths in a .uvprojx project', () => {
+    const directory = mkdtempSync(join(tmpdir(), 'keil-assistant-test-'));
+    const projectPath = join(directory, 'demo.uvprojx');
+    writeFileSync(projectPath, fixture);
+
+    try {
+        const editor = new UvprojEditor(new File(projectPath));
+        editor.createGroup('ARM', 'Drivers');
+        editor.setIncludePaths('ARM', ['Core/Inc', 'Drivers/Inc']);
+
+        const result = readFileSync(projectPath, 'utf8');
+        assert.match(result, /<GroupName>Drivers<\/GroupName>/);
+        assert.match(result, /<IncludePath>Core\/Inc;Drivers\/Inc<\/IncludePath>/);
+    } finally {
+        rmSync(directory, { recursive: true, force: true });
+    }
+});
+
 test('rejects duplicate group names', () => {
     const directory = mkdtempSync(join(tmpdir(), 'keil-assistant-test-'));
     const projectPath = join(directory, 'demo.uvproj');
